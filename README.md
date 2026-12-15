@@ -1,112 +1,38 @@
-# Data Science Project Boilerplate
+# Riesgo de impago de tarjeta de crédito — App web con Flask
 
-This boilerplate is designed to kickstart data science projects by providing a basic setup for database connections, data processing, and machine learning model development. It includes a structured folder organization for your datasets and a set of pre-defined Python packages necessary for most data science tasks.
+App web que estima el riesgo de que un cliente de tarjeta de crédito caiga en impago el próximo mes, a partir de 8 variables de su perfil e historial de pagos.
 
-## Structure
+## 🔗 App en vivo
 
-The project is organized as follows:
+**https://credit-default-flask-said.onrender.com**
 
-- **`src/app.py`** → Main Python script where your project will run.
-- **`src/explore.ipynb`** → Notebook for exploration and testing. Once exploration is complete, migrate the clean code to `app.py`.
-- **`src/utils.py`** → Auxiliary functions, such as database connection.
-- **`requirements.txt`** → List of required Python packages.
-- **`models/`** → Will contain your SQLAlchemy model classes.
-- **`data/`** → Stores datasets at different stages:
-  - **`data/raw/`** → Raw data.
-  - **`data/interim/`** → Temporarily transformed data.
-  - **`data/processed/`** → Data ready for analysis.
+> Está en el plan gratuito de Render: si lleva un rato sin uso, la primera carga puede tardar ~50 segundos.
 
+## Cómo funciona
 
-## ⚡ Initial Setup in Codespaces (Recommended)
+- **Datos:** UCI *Default of Credit Card Clients* (30,000 clientes de Taiwán, 23 variables, objetivo: impago el mes siguiente).
+- **Modelo:** `HistGradientBoostingClassifier` con `class_weight="balanced"`, optimizado con `RandomizedSearchCV` (ROC-AUC de prueba: 0.764 con 8 variables).
+- **Variables del formulario:** límite de crédito, edad, estudios, estatus de pago de los últimos 3 meses, saldo del último estado de cuenta y último pago.
+- **Resultado:** un *puntaje de riesgo* (no es una probabilidad real por el balanceo de clases) con bandas: bajo < 0.40, medio 0.40–0.60, alto ≥ 0.60.
+- Se excluyeron SEXO y ESTADO CIVIL por ser atributos sensibles en decisiones de crédito.
 
-No manual setup is required, as **Codespaces is automatically configured** with the predefined files created by the academy for you. Just follow these steps:
+## Estructura
 
-1. **Wait for the environment to configure automatically**.
-   - All necessary packages and the database will install themselves.
-   - The automatically created `username` and `db_name` are in the **`.env`** file at the root of the project.
-2. **Once Codespaces is ready, you can start working immediately**.
+- `src/credit_default_model.ipynb` — exploración, comparación de modelos, optimización y guardado del modelo.
+- `src/app.py` — aplicación Flask.
+- `src/templates/index.html` — formulario web.
+- `models/hgb_credit_default_8vars_balanced_42.sav` — modelo entrenado.
 
+## Ejecutar en local
 
-## 💻 Local Setup (Only if you can't use Codespaces)
+    pip install -r requirements.txt
+    gunicorn --chdir src app:app
 
-**Prerequisites**
+## Recursos externos utilizados
 
-Make sure you have Python 3.11+ installed on your machine. You will also need pip to install the Python packages.
+- Dataset: [UCI Machine Learning Repository — Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients)
+- [Flask](https://flask.palletsprojects.com/) y [scikit-learn](https://scikit-learn.org/)
+- Despliegue: [Render](https://render.com/)
+- Lecciones de 4Geeks Academy sobre Flask y despliegue
 
-**Installation**
-
-Clone the project repository to your local machine.
-
-Navigate to the project directory and install the required Python packages:
-
-```bash
-pip install -r requirements.txt
-```
-
-**Create a database (if necessary)**
-
-Create a new database within the Postgres engine by customizing and executing the following command:
-
-```bash
-$ psql -U postgres -c "DO \$\$ BEGIN 
-    CREATE USER my_user WITH PASSWORD 'my_password'; 
-    CREATE DATABASE my_database OWNER my_user; 
-END \$\$;"
-```
-Connect to the Postgres engine to use your database, manipulate tables, and data:
-
-```bash
-$ psql -U my_user -d my_database
-```
-
-Once inside PSQL, you can create tables, run queries, insert, update, or delete data, and much more!
-
-**Environment Variables**
-
-Create a .env file in the root directory of the project to store your environment variables, such as your database connection string:
-
-```makefile
-DATABASE_URL="postgresql://<USER>:<PASSWORD>@<HOST>:<PORT>/<DB_NAME>"
-
-#example
-DATABASE_URL="postgresql://my_user:my_password@localhost:5432/my_database"
-```
-
-## Running the Application
-
-To run the application, execute the app.py script from the root directory of the project:
-
-```bash
-python src/app.py
-```
-
-## Adding Models
-
-To add SQLAlchemy model classes, create new Python script files within the models/ directory. These classes should be defined according to your database schema.
-
-Example model definition (`models/example_model.py`):
-
-```py
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
-
-Base = declarative_base()
-
-class ExampleModel(Base):
-    __tablename__ = 'example_table'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(unique=True)
-```
-
-## Working with Data
-
-You can place your raw datasets in the data/raw directory, intermediate datasets in data/interim, and processed datasets ready for analysis in data/processed.
-
-To process data, you can modify the app.py script to include your data processing steps, using pandas for data manipulation and analysis.
-
-## Contributors
-
-This template was built as part of the [Data Science and Machine Learning Bootcamp](https://4geeksacademy.com/us/coding-bootcamps/datascience-machine-learning) by 4Geeks Academy by [Alejandro Sanchez](https://twitter.com/alesanchezr) and many other contributors. Learn more about [4Geeks Academy BootCamp programs](https://4geeksacademy.com/us/programs) here.
-
-Other templates and resources like this can be found on the school's GitHub page.
+*Proyecto educativo: no debe usarse para decisiones reales de crédito.*
