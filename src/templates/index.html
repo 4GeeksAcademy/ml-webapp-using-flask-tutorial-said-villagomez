@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Riesgo de impago de tarjeta de crédito</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#f4f6f8; margin:0; color:#1f2937; }
+    .contenedor { max-width: 720px; margin: 32px auto; background:#fff; padding: 28px 32px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    h1 { margin-top:0; font-size: 1.6rem; }
+    p.sub { color:#6b7280; margin-top:-6px; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    label { display:block; font-size:.9rem; font-weight:600; margin-bottom:4px; }
+    small { color:#6b7280; font-weight:400; }
+    input, select { width:100%; padding:9px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem; box-sizing:border-box; }
+    button { margin-top:20px; width:100%; padding:12px; background:#2563eb; color:#fff; border:0; border-radius:8px; font-size:1.05rem; cursor:pointer; }
+    button:hover { background:#1d4ed8; }
+    .resultado { margin-top:24px; padding:18px; border-radius:10px; text-align:center; }
+    .resultado.bajo { background:#dcfce7; border:1px solid #16a34a; }
+    .resultado.medio { background:#fef9c3; border:1px solid #ca8a04; }
+    .resultado.alto { background:#fee2e2; border:1px solid #dc2626; }
+    .resultado h2 { margin:0 0 6px; }
+    .error { margin-top:18px; padding:12px; background:#fee2e2; border:1px solid #dc2626; border-radius:8px; }
+    .nota { margin-top:22px; font-size:.82rem; color:#6b7280; line-height:1.4; }
+    @media (max-width:600px){ .grid{ grid-template-columns:1fr; } .contenedor{ margin:12px; padding:20px; } }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <h1>Riesgo de impago de tarjeta de crédito</h1>
+    <p class="sub">Estima qué tan probable es que un cliente caiga en impago el próximo mes.</p>
+
+    <form method="POST">
+      <div class="grid">
+        <div>
+          <label>Límite de crédito (NT$) <small>LIMIT_BAL</small></label>
+          <input type="number" name="LIMIT_BAL" min="1" step="any" required value="{{ valores.get('LIMIT_BAL', 100000)|int }}">
+        </div>
+        <div>
+          <label>Edad <small>AGE</small></label>
+          <input type="number" name="AGE" min="18" max="100" required value="{{ valores.get('AGE', 35)|int }}">
+        </div>
+        <div>
+          <label>Nivel de estudios <small>EDUCATION</small></label>
+          {% set ed = valores.get('EDUCATION', 2)|int %}
+          <select name="EDUCATION">
+            <option value="1" {{ 'selected' if ed==1 }}>Posgrado</option>
+            <option value="2" {{ 'selected' if ed==2 }}>Universidad</option>
+            <option value="3" {{ 'selected' if ed==3 }}>Preparatoria</option>
+            <option value="4" {{ 'selected' if ed==4 }}>Otro</option>
+          </select>
+        </div>
+        <div></div>
+
+        {% for campo, texto in [('PAY_0','Estatus de pago del mes más reciente (septiembre)'),
+                                 ('PAY_2','Estatus de pago de agosto'),
+                                 ('PAY_3','Estatus de pago de julio')] %}
+        {% set v = valores.get(campo, 0)|int %}
+        <div>
+          <label>{{ texto }} <small>{{ campo }}</small></label>
+          <select name="{{ campo }}">
+            <option value="-2" {{ 'selected' if v==-2 }}>-2 · Sin consumo</option>
+            <option value="-1" {{ 'selected' if v==-1 }}>-1 · Pagó completo</option>
+            <option value="0"  {{ 'selected' if v==0 }}>0 · Pago mínimo / revolvente</option>
+            <option value="1"  {{ 'selected' if v==1 }}>1 · 1 mes de atraso</option>
+            <option value="2"  {{ 'selected' if v==2 }}>2 · 2 meses de atraso</option>
+            <option value="3"  {{ 'selected' if v==3 }}>3 · 3 meses de atraso</option>
+            <option value="4"  {{ 'selected' if v==4 }}>4 · 4 meses de atraso</option>
+            <option value="5"  {{ 'selected' if v==5 }}>5 · 5 meses de atraso</option>
+            <option value="6"  {{ 'selected' if v==6 }}>6 · 6 meses de atraso</option>
+            <option value="7"  {{ 'selected' if v==7 }}>7 · 7 meses de atraso</option>
+            <option value="8"  {{ 'selected' if v==8 }}>8 · 8+ meses de atraso</option>
+          </select>
+        </div>
+        {% endfor %}
+
+        <div>
+          <label>Saldo del estado de cuenta más reciente (NT$) <small>BILL_AMT1</small></label>
+          <input type="number" name="BILL_AMT1" step="any" required value="{{ valores.get('BILL_AMT1', 20000)|int }}">
+        </div>
+        <div>
+          <label>Pago realizado el mes pasado (NT$) <small>PAY_AMT1</small></label>
+          <input type="number" name="PAY_AMT1" min="0" step="any" required value="{{ valores.get('PAY_AMT1', 2000)|int }}">
+        </div>
+      </div>
+      <button type="submit">Calcular riesgo</button>
+    </form>
+
+    {% if error %}
+      <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+
+    {% if resultado %}
+      <div class="resultado {{ resultado.clase }}">
+        <h2>Riesgo {{ resultado.banda }}</h2>
+        <div>Puntaje de riesgo: <strong>{{ resultado.puntaje }}</strong></div>
+      </div>
+    {% endif %}
+
+    <p class="nota">
+      Modelo: HistGradientBoosting entrenado con el dataset UCI «Default of Credit Card Clients» (30,000 clientes, Taiwán).
+      El puntaje <strong>no es una probabilidad real</strong> (el modelo se entrenó con clases balanceadas); sirve para ordenar clientes.
+      Bandas: bajo &lt; 0.40, medio 0.40–0.60, alto ≥ 0.60. Proyecto educativo, no usar para decisiones reales de crédito.
+    </p>
+  </div>
+</body>
+</html>
